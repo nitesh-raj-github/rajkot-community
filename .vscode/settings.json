@@ -1,0 +1,7 @@
+{
+  "terminal.integrated.env.windows": {
+    "TEMP": "${workspaceFolder}\\.tmp",
+    "TMP": "${workspaceFolder}\\.tmp",
+    "Path": "${workspaceFolder};${workspaceFolder}\\.tools\\node-v26.13.1;${workspaceFolder}\\.tools\\pnpm;${env:Path}"
+  }
+}

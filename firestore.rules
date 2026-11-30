@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isFaculty() {
+      return signedIn() && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.communityRole == 'faculty';
+    }
+    function isConversationMember(conversationId) {
+      return signedIn() && request.auth.uid in
+        get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /members/{memberId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == memberId;
+      allow delete: if signedIn() && request.auth.uid == memberId;
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 280
+        && (!('image' in request.resource.data) || (request.resource.data.image is string && request.resource.data.image.size() <= 2048));
+      allow update: if signedIn() && (
+        resource.data.authorId == request.auth.uid ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy'])
+          && request.resource.data.likedBy is list
+          && (request.auth.uid in request.resource.data.likedBy
+            || request.auth.uid in resource.data.likedBy))
+      );
+      allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow create: if isFaculty()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 4
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.location.size() <= 120
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 500
+        && request.resource.data.startsAt is timestamp
+        && request.resource.data.attendees == 0;
+      allow update, delete: if isFaculty() && resource.data.createdBy == request.auth.uid;
+    }
+
+    match /discussions/{discussionId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.university == 'Marwadi University'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 4
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 4
+        && request.resource.data.body.size() <= 1200
+        && request.resource.data.audience in ['all', 'student', 'faculty', 'alumni'];
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 600;
+        allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+      }
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants;
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isConversationMember(conversationId);
+        allow create: if isConversationMember(conversationId)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

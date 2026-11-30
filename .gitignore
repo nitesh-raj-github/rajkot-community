@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+.env*
+.tmp/*
+!.tmp/.gitkeep
+.tools/
+node-compile-cache/
+next-dev.*.log
+pnpm.cmd
+index,html
