@@ -136,7 +136,7 @@ function CommunityApp() {
         const day = new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
         const month = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(date).toUpperCase();
         const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
-        return { id: item.id, title: String(data.title || "Community event"), meta: `${time} · ${String(data.location || "Rajkot")}`, day, month, color: "event-purple", going: `${Number(data.attendees || 0)} going`, startsAt };
+        return { id: item.id, title: String(data.title || "Community event"), meta: `${time} · ${String(data.location || "Rajkot")}`, day, month, color: "event-purple", going: `${Number(data.attendees || 0)} going`, ...(startsAt ? { startsAt } : {}) };
       }));
     }, (err) => setNotice(`Community events could not load: ${err.message}`));
   }, [user]);
